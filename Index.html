@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ProTime">
+<meta name="theme-color" content="#2563eb">
+<title>ProTime Invoice</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--blue:#2563eb;--blue-d:#1d4ed8;--blue-l:#eff6ff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--bg:#f8fafc;--red:#dc2626;--green:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+header{background:#fff;border-bottom:1px solid var(--line);padding:max(14px,env(safe-area-inset-top)) 16px 14px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{margin:0;font-size:22px;color:var(--blue)}
+header p{margin:4px 0 12px;color:var(--mut);font-size:14px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:11px 14px;min-height:44px;cursor:pointer}
+button.p{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.p:active{background:var(--blue-d)}
+button.d{color:var(--red)}
+button.s{min-height:38px;padding:7px 12px;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+@media(min-width:900px){main{grid-template-columns:400px 1fr;align-items:start}}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card h2{margin:0 0 12px;font-size:17px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:11px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:var(--ink);min-height:44px}
+input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg label{margin:0;text-align:center;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-weight:600;cursor:pointer}
+.seg input:checked+label{background:var(--blue-l);border-color:var(--blue);color:var(--blue)}
+.seg input:focus-visible+label{outline:2px solid var(--blue)}
+.err{color:var(--red);font-size:13px;margin:4px 0 0;min-height:0}
+.hint{color:var(--mut);font-size:13px;margin:4px 0 0}
+.preview{margin-top:14px;padding:10px 12px;background:var(--blue-l);border-radius:10px;color:var(--blue-d);font-weight:600;font-size:15px}
+.rates{width:100%;border-collapse:collapse;font-size:14px}
+.rates td{padding:7px 0;border-top:1px solid var(--line)}
+.rates td:last-child{text-align:right;font-weight:600}
+.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.totals div{background:var(--blue-l);border-radius:10px;padding:10px}
+.totals small{display:block;color:var(--mut);font-size:12px}
+.totals b{font-size:18px;color:var(--blue-d)}
+.shift{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.date{font-weight:700}
+.tot{font-weight:700;font-size:18px;white-space:nowrap}
+.meta{color:var(--mut);font-size:13px;margin-top:3px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--blue-l);color:var(--blue-d)}
+.badge.f{background:#fef3c7;color:#92400e}
+.det{font-size:13px;margin:8px 0 0;padding-left:0;list-style:none}
+.det li{padding:2px 0}
+.acts{display:flex;gap:8px;margin-top:10px}
+.empty{color:var(--mut);text-align:center;padding:24px 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+#toast.show{opacity:1}#toast.err{background:var(--red)}#toast.ok{background:var(--green)}
+dialog{border:none;border-radius:16px;padding:18px;width:min(520px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(15,23,42,.5)}
+.period{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.period label{margin:0 0 4px;font-size:12px;color:var(--mut)}
+.foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>ProTime Invoice</h1>
+  <p>Log your shifts, calculate pay and download PDF invoices.</p>
+  <div class="btns">
+    <button id="openSettings">Invoice Settings</button>
+    <button id="pdfBtn" class="p">Download PDF Invoice</button>
+  </div>
+</div></header>
+
+<main>
+<div style="display:grid;gap:16px">
+  <section class="card">
+    <h2 id="formTitle">Log New Shift</h2>
+    <form id="shiftForm" novalidate>
+      <label for="date">Date</label>
+      <input type="date" id="date"><p class="err" data-for="date"></p>
+      <div class="row">
+        <div><label for="start">Start time</label><input type="time" id="start"><p class="err" data-for="start"></p></div>
+        <div><label for="end">End time</label><input type="time" id="end"><p class="err" data-for="end"></p></div>
+      </div>
+      <p class="hint" id="overnightHint" hidden>End is earlier than (or equal to) start, so it counts as the next day.</p>
+      <label id="typeLbl">Pay type</label>
+      <div class="seg" role="radiogroup" aria-labelledby="typeLbl">
+        <input type="radio" name="type" id="t-hourly" value="hourly" checked><label for="t-hourly">Hourly</label>
+        <input type="radio" name="type" id="t-fixed" value="fixed"><label for="t-fixed">Fixed day rate</label>
+      </div>
+      <div id="hourlyBox">
+        <label for="customRate">Custom hourly rate (£/hour, optional)</label>
+        <input type="number" id="customRate" inputmode="decimal" step="0.01" min="0" placeholder="Leave blank to use rate card">
+        <p class="err" data-for="customRate"></p>
+      </div>
+      <div id="fixedBox" hidden>
+        <label for="fixedAmount">Fixed amount (£)</label>
+        <input type="number" id="fixedAmount" inputmode="decimal" step="0.01" min="0" placeholder="e.g. 170.00">
+        <p class="err" data-for="fixedAmount"></p>
+      </div>
+      <label for="notes">Notes (optional)</label>
+      <textarea id="notes" rows="2"></textarea>
+      <div class="preview" id="preview" aria-live="polite"></div>
+      <div class="foot">
+        <button type="submit" class="p" id="saveBtn">Add Shift</button>
+        <button type="button" id="cancelEdit" hidden>Cancel edit</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Rate card</h2>
+    <table class="rates">
+      <tr><td>Mon–Fri 08:00–20:00</td><td>£15.00/h</td></tr>
+      <tr><td>Mon–Fri 20:00–08:00</td><td>£17.00/h</td></tr>
+      <tr><td>Saturday &amp; Sunday</td><td>£17.00/h</td></tr>
+      <tr><td>25 Dec, 26 Dec, 1 Jan (all day)</td><td>£22.50/h</td></tr>
+    </table>
+    <p class="hint">Calculated minute by minute. Special dates override other rates. A custom rate overrides everything.</p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Shift history</h2>
+  <div class="totals">
+    <div><small>Shifts</small><b id="tCount">0</b></div>
+    <div><small>Hourly hours</small><b id="tHours">0.00</b></div>
+    <div><small>Total earned</small><b id="tPay">£0.00</b></div>
+  </div>
+  <div class="period">
+    <div><label for="pFrom">Invoice from (optional)</label><input type="date" id="pFrom"></div>
+    <div><label for="pTo">Invoice to (optional)</label><input type="date" id="pTo"></div>
+  </div>
+  <div id="list"></div>
+  <div class="foot">
+    <button id="exportBtn" class="s">Export backup</button>
+    <button id="importBtn" class="s">Import backup</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+</section>
+</main>
+
+<dialog id="dlg">
+  <form id="setForm" novalidate>
+    <h2 style="margin-top:0">Invoice Settings</h2>
+    <label for="s_title">Invoice title</label><input id="s_title"><p class="err" data-for="s_title"></p>
+    <label for="s_gen">Generated by (name or app)</label><input id="s_gen">
+    <label for="s_client">Client / organisation name</label><input id="s_client">
+    <label for="s_addr">Client address</label><textarea id="s_addr" rows="3"></textarea>
+    <label for="s_accName">Account name</label><input id="s_accName">
+    <label for="s_bank">Bank name</label><input id="s_bank">
+    <div class="row">
+      <div><label for="s_sort">Sort code</label><input id="s_sort" inputmode="numeric" placeholder="12-34-56"><p class="err" data-for="s_sort"></p></div>
+      <div><label for="s_acc">Account number</label><input id="s_acc" inputmode="numeric" placeholder="8 digits"><p class="err" data-for="s_acc"></p></div>
+    </div>
+    <label for="s_note">Payment note</label><input id="s_note">
+    <div class="foot" style="margin-top:16px">
+      <button type="submit" class="p">Save settings</button>
+      <button type="button" id="closeSettings">Close</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const KS='protime.shifts.v1',KC='protime.settings.v1';
+const DEF={title:'Invoice',generatedBy:'ProTime Invoice',clientName:'',clientAddress:'',accountName:'',bankName:'',sortCode:'',accountNumber:'',paymentNote:'Payment due within 7 days'};
+const load=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch{return f}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('Could not save: browser storage is blocked or full','err');return false}};
+let shifts=load(KS,[]);if(!Array.isArray(shifts))shifts=[];
+let settings={...DEF,...load(KC,{})};
+let editingId=null;
+
+/* ---------- helpers ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const money=p=>'£'+(p/100).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const rateStr=p=>'£'+(p/100).toFixed(2);
+const hrs=m=>(m/60).toFixed(2);
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const durationMin=(s,e)=>{const a=toMin(s),b=toMin(e);return a===b?1440:(b>a?b-a:b+1440-a)};
+const isNextDay=(s,e)=>toMin(e)<=toMin(s);
+const dateObj=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd)};
+const fmtDate=d=>dateObj(d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(16).slice(2));
+let tt;function toast(msg,kind='ok'){const t=$('#toast');t.textContent=msg;t.className='show '+kind;clearTimeout(tt);tt=setTimeout(()=>t.className='',3200)}
+
+/* ---------- pay calculation (minute by minute) ---------- */
+function calc(sh){
+  const dur=durationMin(sh.start,sh.end);
+  if(sh.type==='fixed')return{mins:dur,total:Math.round(Number(sh.fixedAmount)*100),parts:[],fixed:true};
+  const[y,mo,d]=sh.date.split('-').map(Number),sm=toMin(sh.start);
+  const custom=(sh.customRate!==null&&sh.customRate!==''&&sh.customRate!==undefined)?Math.round(Number(sh.customRate)*100):null;
+  const buckets={};
+  for(let i=0;i<dur;i++){
+    const t=new Date(y,mo-1,d,0,sm+i);
+    const day=t.getDay(),h=t.getHours(),mon=t.getMonth(),dt=t.getDate();
+    let key,label,rate;
+    if(custom!==null){key='c';label='Custom rate';rate=custom}
+    else if((mon===11&&(dt===25||dt===26))||(mon===0&&dt===1)){key='h';label='Special date';rate=2250}
+    else if(day===0||day===6){key='w';label='Weekend';rate=1700}
+    else if(h>=8&&h<20){key='d';label='Weekday day';rate=1500}
+    else{key='n';label='Weekday night';rate=1700}
+    (buckets[key]=buckets[key]||{label,rate,mins:0}).mins++;
+  }
+  const parts=Object.values(buckets).map(b=>({...b,amount:Math.round(b.mins*b.rate/60)}));
+  return{mins:dur,total:parts.reduce((a,p)=>a+p.amount,0),parts,fixed:false};
+}
+const partText=p=>`${hrs(p.mins)}h × ${rateStr(p.rate)} ${p.label} = ${money(p.amount)}`;
+const sortDesc=(a,b)=>(b.date+b.start).localeCompare(a.date+a.start);
+const sortAsc=(a,b)=>(a.date+a.start).localeCompare(b.date+b.start);
+
+/* ---------- form ---------- */
+const F={date:$('#date'),start:$('#start'),end:$('#end'),customRate:$('#customRate'),fixedAmount:$('#fixedAmount'),notes:$('#notes')};
+const curType=()=>document.querySelector('input[name=type]:checked').value;
+function setType(t){document.querySelector(`input[name=type][value=${t}]`).checked=true;$('#hourlyBox').hidden=t!=='hourly';$('#fixedBox').hidden=t!=='fixed'}
+function resetForm(){
+  editingId=null;F.date.value=todayStr();F.start.value='09:00';F.end.value='17:00';
+  F.customRate.value='';F.fixedAmount.value='';F.notes.value='';setType('hourly');
+  $('#formTitle').textContent='Log New Shift';$('#saveBtn').textContent='Add Shift';$('#cancelEdit').hidden=true;
+  clearErrors();updatePreview();
+}
+function clearErrors(root=document){root.querySelectorAll('.err').forEach(e=>e.textContent='')}
+function showErrors(errs,root=document){clearErrors(root);for(const k in errs){const el=root.querySelector(`.err[data-for="${k}"]`);if(el)el.textContent=errs[k]}}
+function readForm(){
+  const type=curType(),cr=F.customRate.value.trim(),fa=F.fixedAmount.value.trim();
+  return{date:F.date.value,start:F.start.value,end:F.end.value,notes:F.notes.value.trim(),type,
+    customRate:type==='hourly'&&cr!==''?Number(cr):null,fixedAmount:type==='fixed'&&fa!==''?Number(fa):null,
+    _cr:cr,_fa:fa};
+}
+function validate(v){
+  const e={};
+  if(!v.date)e.date='Please choose a date.';
+  if(!v.start)e.start='Enter a start time.';
+  if(!v.end)e.end='Enter an end time.';
+  if(v.type==='hourly'&&v._cr!==''&&(!isFinite(Number(v._cr))||Number(v._cr)<=0))e.customRate='Enter a rate above £0, or leave blank.';
+  if(v.type==='fixed'&&(v._fa===''||!isFinite(Number(v._fa))||Number(v._fa)<=0))e.fixedAmount='Enter the fixed amount in pounds.';
+  return e;
+}
+function updatePreview(){
+  const v=readForm();const p=$('#preview');
+  $('#overnightHint').hidden=!(v.start&&v.end&&isNextDay(v.start,v.end));
+  if(Object.keys(validate(v)).length){p.textContent='Fill in the details to see the pay estimate.';return}
+  const c=calc(v);p.textContent=c.fixed?`Fixed day rate: ${money(c.total)}`:`${hrs(c.mins)} hours · ${money(c.total)}`;
+}
+$('#shiftForm').addEventListener('input',updatePreview);
+document.querySelectorAll('input[name=type]').forEach(r=>r.addEventListener('change',()=>{setType(curType());updatePreview()}));
+$('#shiftForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=readForm(),errs=validate(v);showErrors(errs);
+  if(Object.keys(errs).length){toast('Please fix the highlighted fields','err');return}
+  const rec={id:editingId||uid(),date:v.date,start:v.start,end:v.end,notes:v.notes,type:v.type,customRate:v.customRate,fixedAmount:v.fixedAmount};
+  const prev=shifts;
+  if(editingId)shifts=shifts.map(s=>s.id===editingId?rec:s);else shifts=[...shifts,rec];
+  if(!store(KS,shifts)){shifts=prev;return}
+  toast(editingId?'Shift updated':'Shift added');resetForm();render();
+});
+$('#cancelEdit').addEventListener('click',()=>{resetForm();toast('Edit cancelled')});
+
+/* ---------- history ---------- */
+function render(){
+  const list=[...shifts].sort(sortDesc);let mins=0,pay=0;
+  const html=list.map(s=>{
+    const c=calc(s);pay+=c.total;if(!c.fixed)mins+=c.mins;
+    const details=c.fixed?`<li>Fixed day rate: ${money(c.total)}</li>`:c.parts.map(p=>`<li>${esc(partText(p))}</li>`).join('');
+    return`<article class="shift"><div class="top"><div>
+      <div class="date">${esc(fmtDate(s.date))}</div>
+      <div class="meta">${esc(s.start)}–${esc(s.end)}${isNextDay(s.start,s.end)?' (+1 day)':''} · ${hrs(c.mins)} h</div>
+      <span class="badge ${c.fixed?'f':''}">${c.fixed?'Fixed day rate':'Hourly'}</span></div>
+      <div class="tot">${money(c.total)}</div></div>
+      <ul class="det">${details}</ul>
+      ${s.notes?`<div class="meta">Notes: ${esc(s.notes)}</div>`:''}
+      <div class="acts"><button class="s" data-act="edit" data-id="${esc(s.id)}">Edit</button>
+      <button class="s d" data-act="del" data-id="${esc(s.id)}">Delete</button></div></article>`;
+  }).join('');
+  $('#list').innerHTML=html||'<p class="empty">No shifts logged yet.</p>';
+  $('#tCount').textContent=shifts.length;$('#tHours').textContent=hrs(mins);$('#tPay').textContent=money(pay);
+}
+$('#list').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const s=shifts.find(x=>x.id===b.dataset.id);if(!s)return;
+  if(b.dataset.act==='del'){
+    if(!confirm(`Delete the shift on ${fmtDate(s.date)} (${s.start}–${s.end})?`))return;
+    const prev=shifts;shifts=shifts.filter(x=>x.id!==s.id);
+    if(!store(KS,shifts)){shifts=prev;return}
+    if(editingId===s.id)resetForm();
+    toast('Shift deleted');render();
+  }else{
+    editingId=s.id;F.date.value=s.date;F.start.value=s.start;F.end.value=s.end;F.notes.value=s.notes||'';
+    F.customRate.value=s.customRate??'';F.fixedAmount.value=s.fixedAmount??'';setType(s.type);
+    $('#formTitle').textContent='Edit Shift';$('#saveBtn').textContent='Save Changes';$('#cancelEdit').hidden=false;
+    clearErrors();updatePreview();$('#shiftForm').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+});
+
+/* ---------- settings ---------- */
+const SM={s_title:'title',s_gen:'generatedBy',s_client:'clientName',s_addr:'clientAddress',s_accName:'accountName',s_bank:'bankName',s_sort:'sortCode',s_acc:'accountNumber',s_note:'paymentNote'};
+$('#openSettings').addEventListener('click',()=>{for(const id in SM)$('#'+id).value=settings[SM[id]]||'';clearErrors($('#dlg'));$('#dlg').showModal()});
+$('#closeSettings').addEventListener('click',()=>$('#dlg').close());
+$('#setForm').addEventListener('submit',e=>{
+  e.preventDefault();const n={};for(const id in SM)n[SM[id]]=$('#'+id).value.trim();
+  const errs={};
+  if(!n.title)errs.s_title='Enter an invoice title.';
+  if(n.sortCode&&!/^\d{2}-?\d{2}-?\d{2}$/.test(n.sortCode))errs.s_sort='Use 6 digits, e.g. 12-34-56.';
+  if(n.accountNumber&&!/^\d{8}$/.test(n.accountNumber))errs.s_acc='Use 8 digits.';
+  showErrors(errs,$('#dlg'));if(Object.keys(errs).length)return;
+  if(n.sortCode)n.sortCode=n.sortCode.replace(/-/g,'').replace(/(\d{2})(\d{2})(\d{2})/,'$1-$2-$3');
+  settings=n;if(!store(KC,settings))return;$('#dlg').close();toast('Settings saved');
+});
+
+/* ---------- share / download helper (works on iPhone) ---------- */
+async function deliver(blob,name,type){
+  const file=new File([blob],name,{type});
+  const mobile=/iPhone|iPad|Android/i.test(navigator.userAgent);
+  if(mobile&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
+}
+
+/* ---------- PDF ---------- */
+$('#pdfBtn').addEventListener('click',()=>{
+  if(!window.jspdf||!window.jspdf.jsPDF){toast('PDF library did not load. Check your internet and reload.','err');return}
+  const from=$('#pFrom').value,to=$('#pTo').value;
+  const list=shifts.filter(s=>(!from||s.date>=from)&&(!to||s.date<=to)).sort(sortAsc);
+  if(!list.length){toast('No shifts to invoice in this period','err');return}
+  const{jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});const M=14;let y=20;
+  doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(37,99,235);doc.text(settings.title||'Invoice',M,y);
+  y+=8;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(60,60,60);
+  doc.text('Invoice date: '+fmtDate(todayStr()),M,y);y+=5;
+  if(settings.generatedBy){doc.text('Generated by: '+settings.generatedBy,M,y);y+=5}
+  if(from||to){doc.text('Period: '+(from?fmtDate(from):'start')+' to '+(to?fmtDate(to):'latest'),M,y);y+=5}
+  y+=4;doc.setFont('helvetica','bold');doc.setTextColor(15,23,42);doc.text('Bill To',M,y);y+=5;
+  doc.setFont('helvetica','normal');doc.setTextColor(60,60,60);
+  const bill=[settings.clientName,...doc.splitTextToSize(settings.clientAddress||'',90)].filter(Boolean);
+  (bill.length?bill:['(add client details in Invoice Settings)']).forEach(l=>{doc.text(l,M,y);y+=5});
+
+  let hMins=0,pay=0;
+  const body=list.map(s=>{
+    const c=calc(s);pay+=c.total;
+    const d=dateObj(s.date),dateCell=d.toLocaleDateString('en-GB',{weekday:'short'})+'\n'+d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    if(c.fixed)return[dateCell,'',s.notes||'','Fixed day rate: '+money(c.total),'',money(c.total)];
+    hMins+=c.mins;
+    return[dateCell,s.start+' - '+s.end+(isNextDay(s.start,s.end)?'\n(+1 day)':''),s.notes||'',c.parts.map(partText).join('\n'),hrs(c.mins),money(c.total)];
+  });
+  const hasHourly=list.some(s=>s.type!=='fixed');
+  doc.autoTable({
+    startY:y+3,margin:{left:M,right:M},theme:'grid',
+    head:[['Date','Time','Notes','Rate Breakdown','Hours','Total']],body,
+    foot:[[{content:'Total',colSpan:4,styles:{halign:'right'}},hasHourly?hrs(hMins):'',money(pay)]],showFoot:'lastPage',
+    styles:{fontSize:8.5,cellPadding:2,overflow:'linebreak',valign:'top',textColor:[30,41,59],lineColor:[226,232,240],lineWidth:.2},
+    headStyles:{fillColor:[37,99,235],textColor:255},
+    footStyles:{fillColor:[239,246,255],textColor:[30,41,59],fontStyle:'bold'},
+    columnStyles:{0:{cellWidth:26},1:{cellWidth:24},2:{cellWidth:32},3:{cellWidth:60},4:{cellWidth:16,halign:'right'},5:{cellWidth:24,halign:'right'}},
+    didParseCell:d=>{if((d.section==='head'||d.section==='foot')&&d.column.index>=4)d.cell.styles.halign='right'}
+  });
+  let fy=doc.lastAutoTable.finalY+12;if(fy>245){doc.addPage();fy=20}
+  doc.setFont('helvetica','bold');doc.setFontSize(12);doc.setTextColor(37,99,235);doc.text('Payment Details',M,fy);fy+=7;
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(30,41,59);
+  [['Account name',settings.accountName],['Bank',settings.bankName],['Sort code',settings.sortCode],['Account number',settings.accountNumber]]
+    .filter(r=>r[1]).forEach(r=>{doc.text(r[0]+':',M,fy);doc.text(String(r[1]),M+36,fy);fy+=6});
+  if(settings.paymentNote){fy+=2;doc.setFont('helvetica','italic');doc.text(doc.splitTextToSize(settings.paymentNote,180),M,fy)}
+  deliver(doc.output('blob'),`Invoice_${todayStr()}.pdf`,'application/pdf');
+  toast('Invoice ready');
+});
+
+/* ---------- backup ---------- */
+$('#exportBtn').addEventListener('click',()=>{
+  deliver(new Blob([JSON.stringify({version:1,shifts,settings},null,2)],{type:'application/json'}),`ProTime_backup_${todayStr()}.json`,'application/json');
+});
+$('#importBtn').addEventListener('click',()=>$('#importFile').click());
+$('#importFile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const d=JSON.parse(await f.text());
+    const ok=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s.date)&&/^\d{2}:\d{2}$/.test(s.start)&&/^\d{2}:\d{2}$/.test(s.end)&&(s.type==='hourly'||s.type==='fixed');
+    if(!Array.isArray(d.shifts)||!d.shifts.every(ok))throw 0;
+    if(!confirm(`Replace current data with ${d.shifts.length} shifts from this backup?`))return;
+    shifts=d.shifts.map(s=>({id:s.id||uid(),date:s.date,start:s.start,end:s.end,notes:s.notes||'',type:s.type,customRate:s.customRate??null,fixedAmount:s.fixedAmount??null}));
+    if(d.settings)settings={...DEF,...d.settings};
+    store(KS,shifts);store(KC,settings);resetForm();render();toast('Backup restored');
+  }catch{toast('That file is not a valid ProTime backup','err')}
+});
+
+/* ---------- start ---------- */
+(function(){const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#2563eb';x.fillRect(0,0,180,180);x.fillStyle='#fff';x.font='bold 80px -apple-system,Helvetica,Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('PT',90,94);const l=document.createElement('link');l.rel='apple-touch-icon';l.href=c.toDataURL('image/png');document.head.appendChild(l)})();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+resetForm();render();
+</script>
+</body>
+</html>
